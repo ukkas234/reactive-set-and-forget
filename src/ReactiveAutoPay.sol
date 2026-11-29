@@ -90,6 +90,7 @@ contract ReactiveAutoPay is AbstractReactive {
     error PlanNotFound(uint256 planId);
     error PlanNotActive(uint256 planId);
     error PlanAlreadyActive(uint256 planId);
+    error PlanAlreadyCompleted(uint256 planId);
     error ZeroRecipient();
     error GasLimitTooLow(uint64 gasLimit);
 
@@ -169,10 +170,15 @@ contract ReactiveAutoPay is AbstractReactive {
 
     /// @notice Resume a paused plan. Next payment is due one full interval
     /// from now, so no backlog of missed payments fires at once.
+    /// Completed plans (paidCount == maxPayments) cannot be resumed: they
+    /// would never fire again but would keep occupying a MAX_PLANS slot.
     function resumePlan(uint256 planId_) external onlyOwner {
         Plan storage plan = plans[planId_];
         if (!_planExists(planId_)) revert PlanNotFound(planId_);
         if (plan.active) revert PlanAlreadyActive(planId_);
+        if (plan.paidCount >= plan.maxPayments) {
+            revert PlanAlreadyCompleted(planId_);
+        }
         plan.active = true;
         plan.nextDue = block.timestamp + plan.interval;
         emit PlanResumed(planId_, plan.nextDue);
@@ -207,6 +213,10 @@ contract ReactiveAutoPay is AbstractReactive {
     /// @inheritdoc IReactive
     function react(LogRecord memory log_) external override onlySystem {
         if (log_.topic0 != cronTopic0) return;
+        // Defense in depth: the subscription only covers Cron events from
+        // the legacy system contract on this chain.
+        if (log_.contractAddress != LEGACY_SYSTEM) return;
+        if (log_.chainId != block.chainid) return;
         if (callbackRecipient == address(0)) return;
         uint256 now_ = block.timestamp;
         for (uint256 id = 1; id <= planCount; ++id) {

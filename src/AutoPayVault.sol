@@ -22,6 +22,14 @@ import { AbstractCallback } from "@reactive/src/base/AbstractCallback.sol";
 ///   proxy as msg.sender.
 /// - Only the owner (deployer) can withdraw leftover funds.
 contract AutoPayVault is AbstractCallback {
+    /// @notice Max gas forwarded to the payee's receive/fallback.
+    /// A payee that burns gas can never consume more than this.
+    uint256 public constant PAYEE_CALL_GAS_CAP = 100_000;
+
+    /// @notice Gas kept in reserve for the PaymentFailed emit and return,
+    /// so a gas-burning payee can never make this function run out of gas.
+    uint256 public constant GAS_RESERVE = 50_000;
+
     address public owner;
 
     event PaymentExecuted(uint256 indexed planId, address indexed payee, uint256 amount);
@@ -30,6 +38,7 @@ contract AutoPayVault is AbstractCallback {
     event Withdrawn(address indexed to, uint256 amount);
 
     error NotOwner(address caller);
+    error ZeroAddress();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner(msg.sender);
@@ -43,6 +52,9 @@ contract AutoPayVault is AbstractCallback {
         IPayable callbackProxy_,
         address callbackSender_
     ) payable AbstractCallback(callbackProxy_, callbackSender_) {
+        if (address(callbackProxy_) == address(0) || callbackSender_ == address(0)) {
+            revert ZeroAddress();
+        }
         owner = msg.sender;
     }
 
@@ -61,7 +73,18 @@ contract AutoPayVault is AbstractCallback {
             emit PaymentSkipped(planId_, payee_, amount_);
             return;
         }
-        (bool ok, ) = payee_.call{ value: amount_ }("");
+        // Forward bounded gas to the payee and keep a reserve for the
+        // PaymentFailed emit below: an unbounded `call` would let a
+        // gas-burning payee consume everything and make this function
+        // itself run out of gas (a failed callback is still billed in full).
+        uint256 fwdGas = 0;
+        if (gasleft() > GAS_RESERVE) {
+            uint256 available = gasleft() - GAS_RESERVE;
+            fwdGas = available > PAYEE_CALL_GAS_CAP
+                ? PAYEE_CALL_GAS_CAP
+                : available;
+        }
+        (bool ok, ) = payee_.call{ value: amount_, gas: fwdGas }("");
         if (!ok) {
             emit PaymentFailed(planId_, payee_, amount_);
             return;

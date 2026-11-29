@@ -347,6 +347,53 @@ contract AutoPayTest is Test {
         vault.withdraw(0.001 ether);
     }
 
+    // ---------- Hydrogen review fixes ----------
+
+    function testResumeCompletedPlanReverts() public {
+        vm.prank(owner);
+        uint256 id = rc.createPlan(payee, 0.001 ether, 300, 1);
+        vm.warp(block.timestamp + 301);
+        vm.prank(SYSTEM_ADDR);
+        rc.react(_cronLog());
+        (, , , , , uint256 paid, bool active) = rc.plans(id);
+        assertEq(paid, 1);
+        assertFalse(active);
+        vm.prank(owner);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                ReactiveAutoPay.PlanAlreadyCompleted.selector,
+                id
+            )
+        );
+        rc.resumePlan(id);
+    }
+
+    function testVaultConstructorRejectsZeroAddress() public {
+        vm.expectRevert(AutoPayVault.ZeroAddress.selector);
+        new AutoPayVault(IPayable(payable(address(0))), address(rc));
+        vm.expectRevert(AutoPayVault.ZeroAddress.selector);
+        new AutoPayVault(IPayable(SEPOLIA_PROXY), address(0));
+    }
+
+    function testVaultPaymentFailedWhenPayeeReverts() public {
+        RevertingPayee bad = new RevertingPayee();
+        vm.expectEmit(true, true, false, true, address(vault));
+        emit AutoPayVault.PaymentFailed(1, address(bad), 0.001 ether);
+        vm.prank(SEPOLIA_PROXY);
+        vault.executePayment(address(rc), 1, address(bad), 0.001 ether);
+        assertEq(address(vault).balance, 0.01 ether);
+    }
+
+    function testVaultPaymentFailedWhenPayeeBurnsGas() public {
+        GasBurner burner = new GasBurner();
+        vm.expectEmit(true, true, false, true, address(vault));
+        emit AutoPayVault.PaymentFailed(1, address(burner), 0.001 ether);
+        vm.prank(SEPOLIA_PROXY);
+        vault.executePayment(address(rc), 1, address(burner), 0.001 ether);
+        // Funds stay in the vault; the call did not run out of gas.
+        assertEq(address(vault).balance, 0.01 ether);
+    }
+
     // ---------- helpers ----------
 
     function _cronLog() internal view returns (IReactive.LogRecord memory) {
@@ -421,4 +468,27 @@ contract MockSystem {
     }
 
     receive() external payable {}
+}
+
+/// @notice Payee whose receive() always reverts.
+contract RevertingPayee {
+    receive() external payable {
+        revert("no");
+    }
+}
+
+/// @notice Payee whose receive() burns far more gas than the vault forwards
+/// (PAYEE_CALL_GAS_CAP). Proves a gas-burning payee cannot make
+/// executePayment run out of gas: the bounded call fails and PaymentFailed
+/// is emitted instead.
+contract GasBurner {
+    uint256 public sink;
+
+    receive() external payable {
+        uint256 s;
+        for (uint256 i = 0; i < 300_000; ++i) {
+            s += i;
+        }
+        sink = s;
+    }
 }
