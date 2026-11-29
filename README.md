@@ -1,55 +1,55 @@
 # AutoPay Dashboard
 
-Satu halaman statis (HTML + JS vanilla, ethers.js v6) yang membaca langsung dari RPC —
-tidak ada mock, tidak ada backend, tidak ada build step.
+A single static page (vanilla HTML + JS, ethers.js v6) that reads straight from the RPC —
+no mocks, no backend, no build step.
 
-## Menjalankan
+## Running it
 
 ```bash
 cd ~/workspace/reactive/build/frontend
 python3 -m http.server 8000
-# buka http://localhost:8000/
+# open http://localhost:8000/
 ```
 
-Bisa juga dibuka langsung sebagai `file://...`, tapi server statis lokal di atas yang
-direkomendasikan (beberapa browser membatasi `fetch` dari `file://`).
+It can also be opened directly as `file://...`, but the local static server above is
+recommended (some browsers restrict `fetch` from `file://`).
 
-## Yang ditampilkan (semua live dari RPC)
+## What it shows (all live from the RPC)
 
-| Seksi | Sumber |
+| Section | Source |
 |---|---|
-| Alamat + saldo + status pendanaan ReactiveAutoPay | Lasna RPC `https://lasna-rpc.rnk.dev/` |
-| Alamat + saldo + cakupan vault | Sepolia RPC `https://ethereum-sepolia-rpc.publicnode.com` |
-| Daftar plan (`planCount` + `plans(i)`) | `ReactiveAutoPay` (Lasna) |
-| Riwayat: `PaymentRequested` | Lasna, dari blok deploy 9543664 |
-| Riwayat: `PaymentExecuted` / `PaymentSkipped` / `PaymentFailed` | Sepolia, dari blok deploy 12237455 |
-| Buat plan / pause / resume / cancel | Wallet pengguna (MetaMask/Rabby) di chain Lasna 5318007, owner only |
+| ReactiveAutoPay address + balance + funding status | Lasna RPC `https://lasna-rpc.rnk.dev/` |
+| Vault address + balance + coverage | Sepolia RPC `https://ethereum-sepolia-rpc.publicnode.com` |
+| Plan list (`planCount` + `plans(i)`) | `ReactiveAutoPay` (Lasna) |
+| History: `PaymentRequested` | Lasna, from deploy block 9543664 |
+| History: `PaymentExecuted` / `PaymentSkipped` / `PaymentFailed` | Sepolia, from deploy block 12237455 |
+| Create plan / pause / resume / cancel | User's wallet (MetaMask/Rabby) on chain Lasna 5318007, owner only |
 
-Auto-refresh tiap 30 detik. Ethers.js dimuat dari CDN
-(`cdn.jsdelivr.net/npm/ethers@6.13.4`) dengan fallback lokal ke
-`vendor/ethers.umd.min.js` kalau CDN tidak terjangkau.
+Auto-refresh every 30 seconds. Ethers.js is loaded from the CDN
+(`cdn.jsdelivr.net/npm/ethers@6.13.4`) with a local fallback to
+`vendor/ethers.umd.min.js` if the CDN is unreachable.
 
-## Tanpa wallet
+## Without a wallet
 
-Kalau tidak ada wallet terdeteksi, dashboard menampilkan perintah `cast` yang setara
-untuk `createPlan` / `pausePlan` / `resumePlan` / `cancelPlan` (nilai mengikuti form).
+If no wallet is detected, the dashboard shows the equivalent `cast` commands
+for `createPlan` / `pausePlan` / `resumePlan` / `cancelPlan` (values follow the form).
 
-## Verifikasi (29 Nov 2026)
+## Verification (29 Nov 2026)
 
-Dijalankan dengan server statis lokal + Chromium headless; halaman menampilkan dari RPC:
+Run with a local static server + headless Chromium; the page showed from the RPC:
 
-- Plan 1: payee `0xC816…48E17`, 0,001 ETH / 300 dtk, nextDue 1795964628,
-  paidCount 2/5, aktif.
-- ReactiveAutoPay: saldo ~4,91 lREACT. Vault: saldo ~0,008 ETH
-  (berkurang 0,001 ETH per pembayaran yang berhasil).
-- Riwayat: `PaymentRequested` blok Lasna 9544001 (tx `0x15bb…6f94f`) dan
-  `PaymentExecuted` blok Sepolia 12237483 (tx `0xef60…e3b67`) — loop pertama;
-  loop kedua juga tampil (Lasna blok 9544301 tx `0x4aec…f73cb`,
-  Sepolia blok 12237508 tx `0x206d…ff377`).
-- Cakupan vault tampil benar: "≈ 7 putaran plan aktif (0.001 ETH/putaran)".
+- Plan 1: payee `0xC816…48E17`, 0.001 ETH / 300 s, nextDue 1795964628,
+  paidCount 2/5, active.
+- ReactiveAutoPay: balance ~4.91 lREACT. Vault: balance ~0.008 ETH
+  (dropping 0.001 ETH per successful payment).
+- History: `PaymentRequested` Lasna block 9544001 (tx `0x15bb…6f94f`) and
+  `PaymentExecuted` Sepolia block 12237483 (tx `0xef60…e3b67`) — the first loop;
+  the second loop also showed (Lasna block 9544301 tx `0x4aec…f73cb`,
+  Sepolia block 12237508 tx `0x206d…ff377`).
+- Vault coverage displayed correctly: "≈ 7 active-plan cycles (0.001 ETH/cycle)".
 
-## Catatan
+## Notes
 
-- Testnet only. Jangan kirim dana mainnet ke alamat yang tampil di dashboard.
-- `createPlan` / pause / resume / cancel hanya bisa dilakukan owner kontrak
+- Testnet only. Do not send mainnet funds to the addresses shown on the dashboard.
+- `createPlan` / pause / resume / cancel can only be done by the contract owner
   (`0xC8165734A8a08E85a234b462D0a5710713A48E17`).
