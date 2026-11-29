@@ -1,0 +1,12 @@
+# Foundry build outputs
+out/
+cache/
+
+# Dependencies (restored with `forge install`)
+lib/
+
+# Secrets — never commit
+.env
+
+# Logs
+*.log
