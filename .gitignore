@@ -10,3 +10,6 @@ lib/
 
 # Logs
 *.log
+
+# Forge script broadcast artifacts
+broadcast/
