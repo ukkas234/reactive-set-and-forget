@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -71,59 +71,59 @@
   <header>
     <div>
       <h1>AutoPay <span>— Set It and Forget It</span></h1>
-      <p class="sub">Pembayaran berulang otomatis tanpa bot. Owner buat plan sekali, Cron Reactive
-        men-tick tiap ~2 menit, vault Sepolia membayar ETH ke payee. Tanpa Reactive, tidak ada
-        pembayaran yang terjadi.</p>
+      <p class="sub">Recurring payments, automated, with no bot. The owner creates a plan once, Reactive Cron
+        ticks every ~2 minutes, and the Sepolia vault pays ETH to the payee. Without Reactive, no
+        payment ever happens.</p>
     </div>
     <div>
-      <span id="livePill" class="pill muted">memuat…</span><br>
+      <span id="livePill" class="pill muted">loading…</span><br>
       <span class="refresh" id="refreshNote"></span>
     </div>
   </header>
 
-  <!-- Kontrak -->
+  <!-- Contracts -->
   <section>
-    <h2>Kontrak &amp; Pendanaan</h2>
+    <h2>Contracts &amp; Funding</h2>
     <div class="grid">
       <div class="card">
         <h3>ReactiveAutoPay</h3>
-        <p class="chain">Reactive Lasna · Chain ID 5318007 · Cron100 tick ~2 mnt</p>
-        <div class="row"><span class="k">Alamat</span><span class="v"><a id="reactiveAddr" target="_blank" rel="noopener"></a></span></div>
-        <div class="row"><span class="k">Saldo (lREACT)</span><span class="v big" id="reactiveBal">…</span></div>
-        <div class="row"><span class="k">Status pendanaan</span><span class="v" id="reactiveFund">…</span></div>
+        <p class="chain">Reactive Lasna · Chain ID 5318007 · Cron100 tick ~2 min</p>
+        <div class="row"><span class="k">Address</span><span class="v"><a id="reactiveAddr" target="_blank" rel="noopener"></a></span></div>
+        <div class="row"><span class="k">Balance (lREACT)</span><span class="v big" id="reactiveBal">…</span></div>
+        <div class="row"><span class="k">Funding status</span><span class="v" id="reactiveFund">…</span></div>
         <div class="row"><span class="k">Owner</span><span class="v" id="reactiveOwner">…</span></div>
         <div class="row"><span class="k">Callback →</span><span class="v" id="reactiveDest">…</span></div>
         <div class="row"><span class="k">Deploy tx</span><span class="v"><a href="https://lasna.reactscan.net/tx/0x542d25f79e83a6fe8ec4878a2049d974aff1131afd4e86eb6f2e15e145f8fab4" target="_blank" rel="noopener">0x542d…fab4</a></span></div>
       </div>
       <div class="card">
         <h3>AutoPayVault</h3>
-        <p class="chain">Ethereum Sepolia · Chain ID 11155111 · memegang ETH pembayaran</p>
-        <div class="row"><span class="k">Alamat</span><span class="v"><a id="vaultAddr" target="_blank" rel="noopener"></a></span></div>
-        <div class="row"><span class="k">Saldo (ETH)</span><span class="v big" id="vaultBal">…</span></div>
-        <div class="row"><span class="k">Status pendanaan</span><span class="v" id="vaultFund">…</span></div>
-        <div class="row"><span class="k">Cakupan</span><span class="v" id="vaultCover">…</span></div>
+        <p class="chain">Ethereum Sepolia · Chain ID 11155111 · holds the payment ETH</p>
+        <div class="row"><span class="k">Address</span><span class="v"><a id="vaultAddr" target="_blank" rel="noopener"></a></span></div>
+        <div class="row"><span class="k">Balance (ETH)</span><span class="v big" id="vaultBal">…</span></div>
+        <div class="row"><span class="k">Funding status</span><span class="v" id="vaultFund">…</span></div>
+        <div class="row"><span class="k">Coverage</span><span class="v" id="vaultCover">…</span></div>
         <div class="row"><span class="k">Owner</span><span class="v" id="vaultOwner">…</span></div>
         <div class="row"><span class="k">Deploy tx</span><span class="v"><a href="https://sepolia.etherscan.io/tx/0xf8ce85825f685e5cf9d93730532989bc832e9501b5e479039144b546ad6736d1" target="_blank" rel="noopener">0xf8ce…36d1</a></span></div>
       </div>
     </div>
-    <p class="small muted">Kedua sisi harus tetap terdanai: hutang di salah satu sisi diam-diam menghentikan
-      eksekusi. Reactive: top-up lewat <span class="mono">depositTo()</span> di system contract atau
-      <span class="mono">coverDebt()</span>. Vault: kirim ETH langsung ke alamat vault.</p>
+    <p class="small muted">Both sides must stay funded: debt on either side silently stops
+      execution. Reactive: top up via <span class="mono">depositTo()</span> on the system contract or
+      <span class="mono">coverDebt()</span>. Vault: send ETH directly to the vault address.</p>
   </section>
 
-  <!-- Cara kerja -->
+  <!-- How it works -->
   <section>
-    <h2>Cara kerja</h2>
+    <h2>How it works</h2>
     <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Buat plan sekali</h3>
-        <p>Owner memanggil <span class="mono">createPlan(payee, amount, interval, maxPayments)</span>
-        di ReactiveAutoPay (Lasna). Pembayaran pertama jatuh tempo satu interval setelah plan dibuat.</p></div>
+      <div class="step"><div class="n">1</div><h3>Create a plan once</h3>
+        <p>The owner calls <span class="mono">createPlan(payee, amount, interval, maxPayments)</span>
+        on ReactiveAutoPay (Lasna). The first payment falls due one interval after the plan is created.</p></div>
       <div class="step"><div class="n">2</div><h3>Cron tick</h3>
-        <p>Setiap ~2 menit, system contract memanggil <span class="mono">react()</span> (Cron100).
-        Plan yang jatuh tempo dimajukan jadwalnya dan callback diminta ke Sepolia — tanpa bot off-chain.</p></div>
-      <div class="step"><div class="n">3</div><h3>Vault bayar</h3>
-        <p>Callback proxy Sepolia memanggil <span class="mono">executePayment()</span> di AutoPayVault,
-        yang mengirim ETH ke payee. Kalau saldo kurang, pembayaran di-skip (event, bukan revert).</p></div>
+        <p>Every ~2 minutes, the system contract calls <span class="mono">react()</span> (Cron100).
+        Due plans are rescheduled and a callback is requested to Sepolia — no off-chain bot.</p></div>
+      <div class="step"><div class="n">3</div><h3>Vault pays</h3>
+        <p>The Sepolia callback proxy calls <span class="mono">executePayment()</span> on AutoPayVault,
+        which sends ETH to the payee. If the balance is short, the payment is skipped (event, not a revert).</p></div>
     </div>
   </section>
 
@@ -132,69 +132,69 @@
     <h2>Plan <span class="muted small" id="planCountLabel"></span></h2>
     <div class="card" style="padding:8px 12px; overflow-x:auto;">
       <table id="plansTable">
-        <thead><tr><th>#</th><th>Payee</th><th>Amount</th><th>Interval</th><th>Next due</th><th>Terbayar</th><th>Status</th><th>Aksi owner</th></tr></thead>
-        <tbody><tr><td colspan="8" class="muted">Memuat plan dari Lasna…</td></tr></tbody>
+        <thead><tr><th>#</th><th>Payee</th><th>Amount</th><th>Interval</th><th>Next due</th><th>Paid</th><th>Status</th><th>Owner actions</th></tr></thead>
+        <tbody><tr><td colspan="8" class="muted">Loading plans from Lasna…</td></tr></tbody>
       </table>
     </div>
   </section>
 
-  <!-- Riwayat -->
+  <!-- History -->
   <section>
-    <h2>Riwayat pembayaran</h2>
+    <h2>Payment history</h2>
     <div class="card" style="padding:8px 12px; overflow-x:auto;">
       <table id="historyTable">
-        <thead><tr><th>Waktu</th><th>Event</th><th>Plan</th><th>Payee</th><th>Amount</th><th>Chain</th><th>Tx</th></tr></thead>
-        <tbody><tr><td colspan="7" class="muted">Memuat event dari Lasna + Sepolia…</td></tr></tbody>
+        <thead><tr><th>Time</th><th>Event</th><th>Plan</th><th>Payee</th><th>Amount</th><th>Chain</th><th>Tx</th></tr></thead>
+        <tbody><tr><td colspan="7" class="muted">Loading events from Lasna + Sepolia…</td></tr></tbody>
       </table>
     </div>
-    <p class="small muted">Sumber: <span class="mono">PaymentRequested</span> (Lasna, dari blok deploy 9543664) +
-      <span class="mono">PaymentExecuted / PaymentSkipped / PaymentFailed</span> (Sepolia, dari blok deploy 12237455).</p>
+    <p class="small muted">Source: <span class="mono">PaymentRequested</span> (Lasna, from deploy block 9543664) +
+      <span class="mono">PaymentExecuted / PaymentSkipped / PaymentFailed</span> (Sepolia, from deploy block 12237455).</p>
   </section>
 
-  <!-- Loop pertama -->
+  <!-- First loop -->
   <section>
-    <h2>Loop penuh pertama — sudah terbukti jalan</h2>
+    <h2>First full loop — proven to work</h2>
     <div class="card">
-      <div class="row"><span class="k">Cron tick Lasna</span><span class="v">blok 9544001</span></div>
+      <div class="row"><span class="k">Lasna Cron tick</span><span class="v">block 9544001</span></div>
       <div class="row"><span class="k">PaymentRequested</span><span class="v"><a href="https://lasna.reactscan.net/tx/0x15bbc48d0be68b398972ad3353d119dad7e76be26c495f968f5e59d86576f94f" target="_blank" rel="noopener">0x15bb…6f94f</a></span></div>
-      <div class="row"><span class="k">Callback Sepolia</span><span class="v">blok 12237483</span></div>
+      <div class="row"><span class="k">Sepolia callback</span><span class="v">block 12237483</span></div>
       <div class="row"><span class="k">PaymentExecuted</span><span class="v"><a href="https://sepolia.etherscan.io/tx/0xef607f3f5cb10ecf1f17bdc43d273febb3d340548f2dc26d951e9dd4246e3b67" target="_blank" rel="noopener">0xef60…e3b67</a></span></div>
-      <div class="row"><span class="k">Yang dibayar</span><span class="v">0,001 ETH ke payee + fee relayer 3.026.808 wei</span></div>
-      <div class="row"><span class="k">Plan 1 sesudahnya</span><span class="v">paidCount 1 · nextDue 1795964628 · aktif</span></div>
+      <div class="row"><span class="k">Paid out</span><span class="v">0.001 ETH to payee + relayer fee 3,026,808 wei</span></div>
+      <div class="row"><span class="k">Plan 1 afterwards</span><span class="v">paidCount 1 · nextDue 1795964628 · active</span></div>
     </div>
   </section>
 
-  <!-- Buat plan -->
+  <!-- Create plan -->
   <section>
-    <h2>Buat plan baru</h2>
+    <h2>Create a new plan</h2>
     <div class="card">
       <p class="small" style="margin-top:0;">
-        <button id="connectBtn" class="ghost" style="margin-top:0;">Hubungkan wallet</button>
+        <button id="connectBtn" class="ghost" style="margin-top:0;">Connect wallet</button>
         <span id="walletInfo" class="muted"></span>
       </p>
-      <p class="small muted" id="ownerNote">Hanya owner kontrak yang bisa membuat / pause / resume / cancel plan.
-        Wallet harus di chain <b>Reactive Lasna (5318007)</b>.</p>
+      <p class="small muted" id="ownerNote">Only the contract owner can create / pause / resume / cancel plans.
+        The wallet must be on <b>Reactive Lasna (5318007)</b>.</p>
       <form id="planForm" onsubmit="return false;">
-        <label for="fPayee">Payee (alamat penerima ETH)</label>
+        <label for="fPayee">Payee (ETH recipient address)</label>
         <input id="fPayee" placeholder="0x…" spellcheck="false">
         <div class="frow">
-          <div><label for="fAmount">Amount (ETH, per pembayaran)</label>
+          <div><label for="fAmount">Amount (ETH, per payment)</label>
             <input id="fAmount" value="0.001" inputmode="decimal"></div>
-          <div><label for="fInterval">Interval (detik, min 60)</label>
+          <div><label for="fInterval">Interval (seconds, min 60)</label>
             <input id="fInterval" value="300" inputmode="numeric"></div>
         </div>
         <div class="frow">
-          <div><label for="fMax">Max pembayaran</label>
+          <div><label for="fMax">Max payments</label>
             <input id="fMax" value="5" inputmode="numeric"></div>
-          <div><label>Perkiraan</label>
+          <div><label>Estimate</label>
             <input id="fPreview" readonly value="—" tabindex="-1"></div>
         </div>
-        <button id="createBtn" type="submit" disabled>Buat plan (via wallet)</button>
+        <button id="createBtn" type="submit" disabled>Create plan (via wallet)</button>
         <span id="formStatus" class="small"></span>
       </form>
       <div id="noWalletBox" style="display:none; margin-top:16px;">
-        <p class="small muted">Tidak ada wallet terdeteksi di browser ini. Perintah <span class="mono">cast</span> yang setara
-          (ganti nilai sesuai form di atas, dan isi <span class="mono">PRIVATE_KEY</span> testnet-only):</p>
+        <p class="small muted">No wallet detected in this browser. The equivalent <span class="mono">cast</span> commands
+          (change the values to match the form above, and fill in <span class="mono">PRIVATE_KEY</span> testnet-only):</p>
         <pre id="castCmd"></pre>
       </div>
     </div>
@@ -203,7 +203,7 @@
   <footer style="margin-top:36px;" class="small muted">
     AutoPay · Reactive Omni Buildathon — Track B “Set It and Forget It” ·
     Repo: <a href="https://github.com/ukkas234/reactive-set-and-forget" target="_blank" rel="noopener">ukkas234/reactive-set-and-forget</a> ·
-    Testnet only — jangan kirim dana mainnet ke alamat di atas.
+    Testnet only — do not send mainnet funds to the addresses above.
   </footer>
 </div>
 
@@ -223,8 +223,8 @@ const VAULT_ABI = [{"type":"function","name":"owner","inputs":[],"outputs":[{"na
 const $ = id => document.getElementById(id);
 const short = a => a ? a.slice(0, 6) + "…" + a.slice(-4) : "—";
 const fmtEth = v => { try { return ethers.formatEther(v); } catch { return "—"; } };
-const fmtTs = ts => { if (!ts) return "—"; const d = new Date(Number(ts) * 1000); return isNaN(d) ? "—" : d.toLocaleString("id-ID", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", second:"2-digit" }); };
-const countdown = ts => { const s = Number(ts) - Math.floor(Date.now()/1000); if (s <= 0) return "jatuh tempo"; const m = Math.floor(s/60), r = s%60; return m > 0 ? `dalam ${m}m ${r}d` : `dalam ${s}d`; };
+const fmtTs = ts => { if (!ts) return "—"; const d = new Date(Number(ts) * 1000); return isNaN(d) ? "—" : d.toLocaleString("en-US", { day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit", second:"2-digit" }); };
+const countdown = ts => { const s = Number(ts) - Math.floor(Date.now()/1000); if (s <= 0) return "due"; const m = Math.floor(s/60), r = s%60; return m > 0 ? `in ${m}m ${r}s` : `in ${s}s`; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
 let lasna, sepolia, reactive, vault, ownerAddr = null, account = null, signerContract = null;
@@ -252,9 +252,9 @@ async function loadContracts() {
   $("vaultOwner").textContent = short(vOwner);
   $("reactiveDest").textContent = `${short(dest)} (Sepolia ${await reactive.destChainId()}) · gas ${gas}`;
   $("reactiveFund").innerHTML = rBal > 0n
-    ? '<span class="pill ok">Terdanai</span>' : '<span class="pill bad">Kosong — react() akan berhenti</span>';
+    ? '<span class="pill ok">Funded</span>' : '<span class="pill bad">Empty — react() will stop</span>';
   $("vaultFund").innerHTML = vBal > 0n
-    ? '<span class="pill ok">Terdanai</span>' : '<span class="pill bad">Kosong — pembayaran akan di-skip</span>';
+    ? '<span class="pill ok">Funded</span>' : '<span class="pill bad">Empty — payments will be skipped</span>';
   return { rBal, vBal };
 }
 
@@ -262,7 +262,7 @@ async function loadPlans(vaultBal) {
   const count = Number(await reactive.planCount());
   $("planCountLabel").textContent = `· ${count} plan`;
   const tb = document.querySelector("#plansTable tbody");
-  if (count === 0) { tb.innerHTML = '<tr><td colspan="8" class="muted">Belum ada plan.</td></tr>'; return []; }
+  if (count === 0) { tb.innerHTML = '<tr><td colspan="8" class="muted">No plans yet.</td></tr>'; return []; }
   let rows = "", plans = [];
   for (let i = 1; i <= count; i++) {
     const p = await reactive.plans(i);
@@ -270,8 +270,8 @@ async function loadPlans(vaultBal) {
     plans.push({ id: i, payee: p.payee, amount: p.amount, interval: p.interval,
       nextDue: p.nextDue, maxPayments: p.maxPayments, paidCount: p.paidCount, active: p.active });
     const done = p.paidCount >= p.maxPayments;
-    const status = !p.active && done ? '<span class="pill muted">Selesai</span>'
-      : p.active ? '<span class="pill ok">Aktif</span>' : '<span class="pill warn">Paused</span>';
+    const status = !p.active && done ? '<span class="pill muted">Done</span>'
+      : p.active ? '<span class="pill ok">Active</span>' : '<span class="pill warn">Paused</span>';
     const isOwner = account && ownerAddr && account.toLowerCase() === ownerAddr.toLowerCase();
     const acts = isOwner
       ? (p.active
@@ -283,12 +283,12 @@ async function loadPlans(vaultBal) {
       + `<td>${p.interval}s</td><td>${fmtTs(p.nextDue)}<br><span class="muted small">${p.active ? countdown(p.nextDue) : "—"}</span></td>`
       + `<td>${p.paidCount} / ${p.maxPayments}</td><td>${status}</td><td>${acts}</td></tr>`;
   }
-  tb.innerHTML = rows || '<tr><td colspan="8" class="muted">Belum ada plan aktif.</td></tr>';
-  // cakupan vault: berapa putaran pembayaran plan aktif yang bisa dibayar
+  tb.innerHTML = rows || '<tr><td colspan="8" class="muted">No active plans.</td></tr>';
+  // vault coverage: how many active-plan payment cycles the vault can cover
   const perCycle = plans.filter(p => p.active).reduce((a, p) => a + p.amount, 0n);
   $("vaultCover").textContent = perCycle > 0n
-    ? `≈ ${vaultBal / perCycle} putaran plan aktif (${fmtEth(perCycle)} ETH/putaran)`
-    : "tidak ada plan aktif";
+    ? `≈ ${vaultBal / perCycle} active-plan cycles (${fmtEth(perCycle)} ETH/cycle)`
+    : "no active plans";
   return plans;
 }
 
@@ -318,7 +318,7 @@ async function loadHistory() {
     const g = s.value;
     for (const e of g.events) rows.push({ t: await ts(g.provider, e.blockNumber), kind: g.kind, chain: g.chain, ex: g.ex, e });
   }
-  if (!rows.length && failed.length) throw new Error("Riwayat gagal dimuat dari kedua chain: " + failed[0].message);
+  if (!rows.length && failed.length) throw new Error("History failed to load from both chains: " + failed[0].message);
   rows.sort((a, b) => b.t - a.t || b.e.blockNumber - a.e.blockNumber);
   const label = { req: ["req", "PaymentRequested"], exec: ["exec", "PaymentExecuted"], skip: ["skip", "PaymentSkipped"], fail: ["fail", "PaymentFailed"] };
   tb.innerHTML = rows.map(r => {
@@ -328,8 +328,8 @@ async function loadHistory() {
       + `<td><span class="ev ${cls}">${name}</span></td><td>${a.planId}</td>`
       + `<td class="mono">${short(a.payee)}</td><td>${fmtEth(a.amount)} ETH</td><td>${r.chain}</td>`
       + `<td class="mono"><a href="${r.ex}/tx/${r.e.transactionHash}" target="_blank" rel="noopener">${short(r.e.transactionHash)}</a></td></tr>`;
-  }).join("") || '<tr><td colspan="7" class="muted">Belum ada pembayaran.</td></tr>';
-  if (failed.length) throw new Error("Sebagian riwayat gagal dimuat (" + failed.length + " query): " + failed[0].message);
+  }).join("") || '<tr><td colspan="7" class="muted">No payments yet.</td></tr>';
+  if (failed.length) throw new Error("Some history failed to load (" + failed.length + " queries): " + failed[0].message);
 }
 
 let lastGoodAt = null;
@@ -337,32 +337,32 @@ async function refreshAll() {
   const errors = [];
   let vBal = 0n, okContracts = false, okPlans = false, okHistory = false;
   try { ({ vBal } = await loadContracts()); okContracts = true; }
-  catch (err) { console.error(err); errors.push("kontrak: " + (err.message || err)); }
+  catch (err) { console.error(err); errors.push("contracts: " + (err.message || err)); }
   if (okContracts) {
     try { await loadPlans(vBal); okPlans = true; }
-    catch (err) { console.error(err); errors.push("plan: " + (err.message || err)); }
+    catch (err) { console.error(err); errors.push("plans: " + (err.message || err)); }
   }
   try { await loadHistory(); okHistory = true; }
-  catch (err) { console.error(err); errors.push("riwayat: " + (err.message || err)); }
+  catch (err) { console.error(err); errors.push("history: " + (err.message || err)); }
   if (okContracts && okPlans && okHistory) {
     lastGoodAt = new Date();
-    setLive(true, "● Live — data dari RPC");
-    $("refreshNote").textContent = "Terakhir diperbarui " + lastGoodAt.toLocaleTimeString("id-ID") + " · auto-refresh 30 dtk";
+    setLive(true, "● Live — data from RPC");
+    $("refreshNote").textContent = "Last updated " + lastGoodAt.toLocaleTimeString("en-US") + " · auto-refresh 30s";
   } else if (okContracts || okPlans || okHistory) {
     if (okContracts) lastGoodAt = lastGoodAt || new Date();
     const p = $("livePill");
     p.className = "pill warn";
-    p.textContent = "⚠ Sebagian data gagal dimuat" + (lastGoodAt ? " — data terakhir " + lastGoodAt.toLocaleTimeString("id-ID") : "");
+    p.textContent = "⚠ Some data failed to load" + (lastGoodAt ? " — last data " + lastGoodAt.toLocaleTimeString("en-US") : "");
     $("refreshNote").textContent = errors.join(" · ").slice(0, 200);
   } else {
-    setLive(false, "✕ Gagal memuat — cek koneksi / RPC");
+    setLive(false, "✕ Failed to load — check connection / RPC");
     $("refreshNote").textContent = errors.join(" · ").slice(0, 200);
   }
 }
 
 // ---- wallet ----
 async function connectWallet() {
-  if (!window.ethereum) { $("walletInfo").textContent = "Tidak ada wallet (MetaMask/Rabby) di browser ini — pakai perintah cast di bawah."; $("noWalletBox").style.display = "block"; updateCastCmd(); return; }
+  if (!window.ethereum) { $("walletInfo").textContent = "No wallet (MetaMask/Rabby) in this browser — use the cast commands below."; $("noWalletBox").style.display = "block"; updateCastCmd(); return; }
   try {
     const provider = new ethers.BrowserProvider(window.ethereum);
     const accs = await provider.send("eth_requestAccounts", []);
@@ -383,23 +383,23 @@ async function connectWallet() {
     }
     const signer = await provider.getSigner();
     signerContract = new ethers.Contract(REACTIVE, REACTIVE_ABI, signer);
-    $("walletInfo").textContent = "Terhubung: " + short(account) + (ownerAddr && account.toLowerCase() === ownerAddr.toLowerCase() ? " (owner ✓)" : " (bukan owner — form dinonaktifkan)");
+    $("walletInfo").textContent = "Connected: " + short(account) + (ownerAddr && account.toLowerCase() === ownerAddr.toLowerCase() ? " (owner ✓)" : " (not owner — form disabled)");
     $("createBtn").disabled = !(ownerAddr && account.toLowerCase() === ownerAddr.toLowerCase());
-    $("connectBtn").textContent = "Wallet terhubung";
+    $("connectBtn").textContent = "Wallet connected";
     await loadPlans(await sepolia.getBalance(VAULT)); // refresh tombol aksi owner
   } catch (err) {
-    $("walletInfo").textContent = "Gagal menghubungkan wallet: " + (err && err.message ? err.message.slice(0, 120) : err);
+    $("walletInfo").textContent = "Failed to connect wallet: " + (err && err.message ? err.message.slice(0, 120) : err);
   }
 }
 
 async function planAction(fn, id) {
   if (!signerContract) return;
   try {
-    $("formStatus").textContent = "Mengirim " + fn + "(" + id + ")…";
+    $("formStatus").textContent = "Sending " + fn + "(" + id + ")…";
     const tx = await signerContract[fn](id);
-    $("formStatus").innerHTML = `Tx terkirim: <a href="${LASNA_EXPLORER}/tx/${tx.hash}" target="_blank" rel="noopener">${short(tx.hash)}</a> — menunggu konfirmasi…`;
+    $("formStatus").innerHTML = `Tx sent: <a href="${LASNA_EXPLORER}/tx/${tx.hash}" target="_blank" rel="noopener">${short(tx.hash)}</a> — waiting for confirmation…`;
     await tx.wait();
-    $("formStatus").textContent = "✓ " + fn + " terkonfirmasi.";
+    $("formStatus").textContent = "✓ " + fn + " confirmed.";
     refreshAll();
   } catch (err) {
     $("formStatus").textContent = "✕ " + (err && err.reason ? err.reason : err.message || err);
@@ -409,7 +409,7 @@ async function planAction(fn, id) {
 function updatePreview() {
   const amt = $("fAmount").value, iv = $("fInterval").value, mx = $("fMax").value;
   const total = (parseFloat(amt) || 0) * (parseInt(mx) || 0);
-  $("fPreview").value = amt && iv && mx ? `${total} ETH total · pertama jatuh tempo ${iv}s setelah dibuat` : "—";
+  $("fPreview").value = amt && iv && mx ? `${total} ETH total · first payment due ${iv}s after creation` : "—";
   updateCastCmd();
 }
 function updateCastCmd() {
@@ -426,16 +426,16 @@ $("planForm").addEventListener("submit", async () => {
   const payee = $("fPayee").value.trim(), amt = $("fAmount").value.trim(),
         iv = $("fInterval").value.trim(), mx = $("fMax").value.trim();
   try {
-    if (!ethers.isAddress(payee)) throw new Error("Alamat payee tidak valid.");
+    if (!ethers.isAddress(payee)) throw new Error("Payee address is not valid.");
     const amountWei = ethers.parseEther(amt);
-    if (amountWei <= 0n) throw new Error("Amount harus > 0.");
-    if (Number(iv) < 60) throw new Error("Interval minimum 60 detik.");
-    if (Number(mx) < 1) throw new Error("Max pembayaran harus ≥ 1.");
-    $("formStatus").textContent = "Mengirim createPlan…";
+    if (amountWei <= 0n) throw new Error("Amount must be > 0.");
+    if (Number(iv) < 60) throw new Error("Minimum interval is 60 seconds.");
+    if (Number(mx) < 1) throw new Error("Max payments must be ≥ 1.");
+    $("formStatus").textContent = "Sending createPlan…";
     const tx = await signerContract.createPlan(payee, amountWei, BigInt(iv), BigInt(mx));
-    $("formStatus").innerHTML = `Tx terkirim: <a href="${LASNA_EXPLORER}/tx/${tx.hash}" target="_blank" rel="noopener">${short(tx.hash)}</a> — menunggu konfirmasi…`;
+    $("formStatus").innerHTML = `Tx sent: <a href="${LASNA_EXPLORER}/tx/${tx.hash}" target="_blank" rel="noopener">${short(tx.hash)}</a> — waiting for confirmation…`;
     const rc = await tx.wait();
-    $("formStatus").textContent = "✓ Plan dibuat (blok " + rc.blockNumber + "). Pembayaran pertama jatuh tempo " + iv + " detik lagi.";
+    $("formStatus").textContent = "✓ Plan created (block " + rc.blockNumber + "). First payment due in " + iv + " seconds.";
     refreshAll();
   } catch (err) {
     $("formStatus").textContent = "✕ " + (err && err.reason ? err.reason : err.message || err);
@@ -447,8 +447,8 @@ if (!window.ethereum) { $("noWalletBox").style.display = "block"; }
 updatePreview();
 
 if (typeof ethers === "undefined") {
-  setLive(false, "✕ ethers.js gagal dimuat (CDN + vendor)");
-  document.querySelector("#plansTable tbody").innerHTML = '<tr><td colspan="8">ethers.js tidak termuat — periksa koneksi internet, lalu muat ulang.</td></tr>';
+  setLive(false, "✕ ethers.js failed to load (CDN + vendor)");
+  document.querySelector("#plansTable tbody").innerHTML = '<tr><td colspan="8">ethers.js did not load — check your internet connection, then reload.</td></tr>';
 } else {
   lasna = new ethers.JsonRpcProvider(LASNA_RPC);
   sepolia = new ethers.JsonRpcProvider(SEPOLIA_RPC);
